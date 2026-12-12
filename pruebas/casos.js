@@ -110,6 +110,15 @@ c('fecha_no_iso: 15/03/2024 es válida pero no ISO','fecha_no_iso',[{eventDate:'
 c('fecha_no_iso: una fecha ISO no se marca (falso positivo)',null,[{eventDate:'2024-03-15'}],{no:['fecha_no_iso','fecha_improbable']});
 c('fecha_no_concuerda_ymd: eventDate 2025-03-14 con year/month/day de 2024','fecha_no_concuerda_ymd',[{eventDate:'2025-03-14',year:2024,month:3,day:14}]);
 c('fecha_no_concuerda_ymd: year/month/day iguales a eventDate están bien (falso positivo)',null,[{eventDate:'2025-03-14',year:2025,month:3,day:14}],{no:['fecha_no_concuerda_ymd']});
+// fechas posteriores a hoy: se arman con el año que viene para que la prueba no envejezca
+const AN=new Date().getFullYear()+1;
+c('fecha_futura: colectado el año que viene','fecha_futura',[{eventDate:AN+'-01-15'}],{no:['fecha_improbable','fecha_ilegible']});
+c('fecha_futura: un año imposible (20250) no se marca además como futura',null,[{eventDate:'20250'}],{no:['fecha_futura']});
+c('fecha_futura: una fecha pasada no se marca (falso positivo)',null,[{eventDate:'2024-12-31'},{eventDate:'1998'}],{no:['fecha_futura']});
+c('ident_fecha_invalida: dateIdentified 31/06/2024','ident_fecha_invalida',[{dateIdentified:'31/06/2024'}]);
+c('ident_fecha_futura: identificado el año que viene','ident_fecha_futura',[{dateIdentified:AN+'-02-01'}],{no:['ident_antes_colecta','ident_fecha_invalida']});
+c('ident_antes_colecta: identificado en noviembre de 2024, colectado en marzo de 2025','ident_antes_colecta',[{dateIdentified:'2024-11-02'}],{no:['ident_fecha_invalida']});
+c('ident_antes_colecta: con la precisión de cada fecha (identificado en 2025, colectado en marzo de 2025) no se marca (falso positivo)',null,[{dateIdentified:'2025'},{dateIdentified:'2025-03'},{dateIdentified:'2025-06-01'},{dateIdentified:''}],{no:['ident_antes_colecta','ident_fecha_invalida','ident_fecha_futura']});
 c('sin_fecha: fecha vacía','sin_fecha',[{eventDate:''}]);
 c('hora_perdida: eventTime trae 1899-12-31','hora_perdida',[{eventTime:'1899-12-31'}],{no:['hora_no_iso']});
 c('hora_no_iso: «9:30 pm»','hora_no_iso',[{eventTime:'9:30 pm'}],{no:['hora_perdida']});

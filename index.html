@@ -2220,6 +2220,10 @@ const QC_TYPES={
   hora_perdida:{s:'falta',n:'Hora perdida (eventTime trae una fecha)'}, // campo sin dato, no error: en las colecciones históricas es común
   hora_no_iso:{s:'sib',n:'Hora fuera del formato ISO 8601'},
   fecha_no_concuerda_ymd:{s:'err',n:'eventDate no coincide con year/month/day'},
+  fecha_futura:{s:'err',n:'Fecha posterior a hoy'},
+  ident_fecha_invalida:{s:'err',n:'Fecha de identificación ilegible o imposible'},
+  ident_fecha_futura:{s:'err',n:'Fecha de identificación posterior a hoy'},
+  ident_antes_colecta:{s:'err',n:'Identificado antes de ser colectado'},
   altitud_fuera_de_campo:{s:'err',n:'Altitud escrita en el campo equivocado'},
   altitud_improbable:{s:'err',n:'Altitud improbable'},
   vocabulario_sexo:{s:'sib',n:'Sexo fuera del vocabulario del SiB'},
@@ -2492,6 +2496,20 @@ function leerHora(t){
   return null;
 }
 // ====== FECHAS ======
+// Hoy en ISO (AAAA-MM-DD), con la hora local del equipo: una fecha posterior no puede ser de un ejemplar ya colectado.
+function hoyISO(){const h=new Date();return h.getFullYear()+'-'+String(h.getMonth()+1).padStart(2,'0')+'-'+String(h.getDate()).padStart(2,'0');}
+// Primer y último día posibles de una fecha ISO con la precisión que traiga: "2015" va de 2015-01-01 a 2015-12-31,
+// "2015-05" de 2015-05-01 a 2015-05-31 (el 31 vale para comparar como texto). En un rango ("2019-10-19/23", "2009-02/2010-01")
+// el final abreviado se completa con lo que falte del inicio. null si no es una fecha ISO.
+function extremosFecha(d){
+  if(!d)return null;
+  const RX=/^\d{4}(-\d{2}){0,2}$/,[a,b]=String(d).split('/');
+  if(!RX.test(a))return null;
+  let fin=a;
+  if(b){const pi=a.split('-'),pf=b.split('-'),f=pi.slice(0,Math.max(0,pi.length-pf.length)).concat(pf).join('-');if(RX.test(f))fin=f;}
+  const completa=(x,relleno)=>x+relleno.slice(x.length-4);
+  return {ini:completa(a,'-01-01'),fin:completa(fin,'-12-31')};
+}
 // Devuelve {d, iss, sib}. d va en ISO 8601 con la precision que traiga el dato: "2015",
 // "2015-05", "2015-05-12" o un rango "2019-10-19/23". Nunca se inventan dia ni mes.
 // iss: errores del dato (entran al conteo "con error"). sib: el dato esta bien pero no en el
@@ -3125,6 +3143,20 @@ function* parseWorkbookGen(wb){
      if(fm&&Yx&&Mx&&Dx&&g('eventDate')&&(+fm[1]!==Yx||+fm[2]!==Mx||+fm[3]!==Dx)){
        const ymd=Yx+'-'+String(Mx).padStart(2,'0')+'-'+String(Dx).padStart(2,'0');
        iss.push({t:'fecha_no_concuerda_ymd',d:'eventDate '+f.d+' vs year/month/day '+ymd,v:ymd,sug:f.d});
+     }}
+    // fecha posterior a hoy, al día: parseFecha acepta hasta el año siguiente para leer bien los años de dos cifras; aquí se compara con hoy.
+    // Si la fecha ya es imposible (fecha_improbable) no se marca dos veces.
+    const hoy=hoyISO(),xf=f.iss.length?null:extremosFecha(f.d);
+    if(xf&&xf.ini>hoy)iss.push({t:'fecha_futura',d:f.d+' (hoy es '+hoy+')',v:f.d});
+    // fecha de identificación: no puede ser ilegible, posterior a hoy ni anterior a la colecta (con la precisión de cada una:
+    // identificado en "2015" y colectado el 2015-05-12 no se juzga)
+    {const iDI=idxN.dateidentified,vDI=iDI==null?null:fila[iDI];
+     if(vDI!=null&&String(vDI).trim()!==''&&!RX_NA.test(String(vDI).trim())){
+       const fi=parseFecha(vDI),txt=cell(vDI).slice(0,30);
+       const xi=fi.iss.length?null:extremosFecha(fi.d);
+       if(!xi)iss.push({t:'ident_fecha_invalida',d:txt,v:txt});
+       else if(xi.ini>hoy)iss.push({t:'ident_fecha_futura',d:fi.d+' (hoy es '+hoy+')',v:fi.d});
+       else if(xf&&xi.fin<xf.ini)iss.push({t:'ident_antes_colecta',d:'identificado '+fi.d+', colectado '+f.d,v:fi.d});
      }}
     // eventTime con una fecha (1899-12-31, 1899-12-30, 1900-01-00...): la fecha cero de Excel; la celda tenía solo una hora y se perdió. No es una hora: no se muestra como tal.
     // (una celda de Excel con fecha y hora completas en eventTime llega como Date: si trae hora distinta de las 00:00 se conserva la hora; si no, solo queda la fecha)
@@ -4135,6 +4167,10 @@ const QC_INFO={
  fecha_improbable:{col:'eventDate',que:'La fecha no puede existir: un año como 20220 o futuro, un mes 13, un 31 de junio.',porque:'Una fecha imposible daña cualquier gráfico temporal y delata error de digitación.',como:'Corrige el año. Casi siempre es un dígito de más o dos cifras cambiadas.'},
  altitud_fuera_de_campo:{col:'verbatimElevation',auto:true,que:'La altitud está escrita dentro de la columna de localidad.',porque:'En esa columna nadie la lee: ni el SiB ni el visor la encuentran, y la localidad queda con basura.',como:'Pasa el valor a verbatimElevation (o a minimumElevationInMeters) y deja la localidad solo con el nombre del sitio.'},
  altitud_improbable:{col:'verbatimElevation',que:'La altitud está por debajo de 0 o por encima de 6.500 m.',porque:'El punto más alto de Colombia no llega a 5.800 m: un valor así es error de digitación o de unidad.',como:'Revisa el número y la unidad (a veces vienen pies en vez de metros).'},
+ fecha_futura:{col:'eventDate',que:'La fecha de colecta es posterior a hoy.',porque:'Un ejemplar no se puede haber colectado en el futuro: casi siempre es un año mal digitado (2052 por 2025) o día y mes leídos al revés. GBIF la marca como fecha improbable (RECORDED_DATE_UNLIKELY).',como:'Corrige la fecha con la libreta o la etiqueta. Si el día y el mes pueden estar cambiados, escríbela como AAAA-MM-DD.'},
+ ident_fecha_invalida:{col:'dateIdentified',que:'La fecha de identificación no se puede leer o no existe (un mes 13, un 31 de junio).',porque:'GBIF la marca como fecha de identificación inválida (IDENTIFIED_DATE_INVALID) y la deja sin interpretar.',como:'Escríbela en ISO 8601 (AAAA-MM-DD, o solo AAAA-MM o AAAA si no se sabe más).'},
+ ident_fecha_futura:{col:'dateIdentified',que:'La fecha de identificación es posterior a hoy.',porque:'Una identificación no puede haberse hecho en el futuro. GBIF la marca como fecha de identificación improbable (IDENTIFIED_DATE_UNLIKELY).',como:'Corrige el año o el orden de día y mes.'},
+ ident_antes_colecta:{col:'dateIdentified / eventDate',que:'La fecha de identificación es anterior a la fecha de colecta.',porque:'Nadie identifica un ejemplar antes de tenerlo: una de las dos fechas está mal, o la columna de identificación trae otra fecha (la de catalogación, la de otro ejemplar).',como:'Compara las dos fechas con la libreta y el catálogo, y corrige la que esté mal. Se juzga con la precisión de cada una: identificado en 2015 y colectado en mayo de 2015 no se marca.'},
  fecha_no_concuerda_ymd:{col:'eventDate / year / month / day',que:'La fecha de eventDate y la que forman year, month y day no son la misma.',porque:'Las dos columnas dicen cuándo se colectó el ejemplar; si se contradicen, cualquiera que use los datos no sabe cuál creer, y el SiB publica las dos.',como:'Revisa la libreta o la etiqueta y deja las dos iguales. Si year/month/day se calcularon con una fórmula, recalcúlalas desde eventDate.'},
  sin_nombre_cientifico:{col:'scientificName',que:'El ejemplar tiene número de catálogo pero no tiene nombre científico.',porque:'scientificName es obligatorio para publicar en el SiB en todos los casos, y sin nombre el ejemplar no aparece en ningún conteo por especie.',como:'Escribe el nombre del nivel más fino del que estés seguro (especie, género o familia) y su categoría en taxonRank. Si nunca se determinó, escribe al menos el orden o la clase.'},
  fecha_no_iso:{col:'eventDate',auto:true,que:'La fecha se entiende, pero no está en el formato que pide el SiB.',porque:'El SiB y GBIF leen las fechas en ISO 8601 (AAAA-MM-DD). "28/06/2025" o "6/28/2025" pueden leerse de dos maneras y, si se leen mal, el mes y el día quedan cambiados.',como:'Escríbela como AAAA-MM-DD. Cuando el visor tuvo que suponer si el primer número era el día o el mes, lo dice: revísala contra la libreta.'},
