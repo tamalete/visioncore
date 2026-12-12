@@ -47,6 +47,17 @@ if(ev(ctx,'typeof resumirEspecie')==='function'){
   ev(ctx,'nombresInfo=null');
   prueba('sin verificación de nombres, el bloque pide verificar primero',/Primero verifica los nombres/.test(ev(ctx,'bloqueEspecies()')));
 }
+if(ev(ctx,'typeof consultarEspecieConEspera')==='function'){
+  // GBIF corta con 429: dos respuestas 429 y luego la buena; un 404 no se reintenta
+  let n=0;
+  ctx.fetch=async()=>{n++;return n<3?{ok:false,status:429,headers:{get:()=>null}}:{ok:true,status:200,json:async()=>({count:5,facets:[]})};};
+  const t0=Date.now();
+  const e=await ev(ctx,'consultarEspecieConEspera')('X',undefined);
+  prueba('429: se reintenta con espera y al final responde',n===3&&e.n===5&&Date.now()-t0>=2500,'consultas '+n+', '+(Date.now()-t0)+' ms');
+  n=0;ctx.fetch=async()=>{n++;return {ok:false,status:404,headers:{get:()=>null}};};
+  let err='';try{await ev(ctx,'consultarEspecieConEspera')('X',undefined);}catch(x){err=x.message;}
+  prueba('404: no se reintenta',n===1&&/404/.test(err),n+' '+err);
+}
 if(ev(ctx,'typeof armarDwCA')==='function'){
   partes++;
   const wb=ctx.XLSX.read(fs.readFileSync(path.join(RAIZ,'ejemplo','ejemplo_visioncore.xlsx')),{type:'buffer',cellDates:true});

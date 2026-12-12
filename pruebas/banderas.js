@@ -45,6 +45,9 @@ caso('fecha ambigua (03/04/2024): GBIF no la lee',{eventDate:'03/04/2024'},['REC
 caso('eventDate de un mes contra year de otro año',{eventDate:'2025-03',year:2024},['RECORDED_DATE_MISMATCH']);
 caso('eventDate de un mes con year y month iguales no se marca',{eventDate:'2025-03',year:2025,month:3},[],['RECORDED_DATE_MISMATCH']);
 caso('el punto del visor sale de verbatimCoordinates y no de las decimales: no se prevé bandera de país',{decimalLatitude:5.54,decimalLongitude:-73.36,verbatimCoordinates:'-5.54, -73.36'},[],['PRESUMED_NEGATED_LATITUDE','COUNTRY_COORDINATE_MISMATCH']);
+caso('dice Colombia y cae en Kazajistán (50.54, 72.88): COUNTRY_COORDINATE_MISMATCH, no longitud sin signo',{decimalLatitude:50.54,decimalLongitude:72.88},['COUNTRY_COORDINATE_MISMATCH'],['PRESUMED_NEGATED_LONGITUDE','PRESUMED_NEGATED_LATITUDE']);
+caso('dice Colombia con los dos signos cambiados: las dos banderas de signo',{decimalLatitude:-5.54,decimalLongitude:73.36},['PRESUMED_NEGATED_LATITUDE','PRESUMED_NEGATED_LONGITUDE'],['COUNTRY_COORDINATE_MISMATCH']);
+caso('dice Colombia con los ejes cruzados',{decimalLatitude:-73.36,decimalLongitude:5.54},['PRESUMED_SWAPPED_COORDINATE'],['COUNTRY_COORDINATE_MISMATCH']);
 caso('individualCount no entero',{individualCount:'varios'},['INDIVIDUAL_COUNT_INVALID']);
 // resumen: una descarga de GBIF no entra en la vista; un archivo propio sí
 {const recs=S.cargarLibro(ctx,X,S.libro(ctx.XLSX,[S.fila(0,{decimalLatitude:0,decimalLongitude:0}),S.fila(1)],ETQ),'resumen.xlsx');
