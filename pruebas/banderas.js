@@ -59,7 +59,9 @@ caso('elevación «2000 M»: GBIF no la lee',{minimumElevationInMeters:'2000 M'}
 caso('elevación «2000» o «2000 m»: se lee',{minimumElevationInMeters:'2000 m',maximumElevationInMeters:'2100'},[],['ELEVATION_NON_NUMERIC']);
 caso('longitud -7278851 en las decimales: fuera de rango e inválida',{decimalLatitude:5.71515,decimalLongitude:-7278851},['COORDINATE_OUT_OF_RANGE','COORDINATE_INVALID']);
 caso('geodeticDatum «not recorded»: GBIF supone WGS84',{geodeticDatum:'not recorded'},['GEODETIC_DATUM_ASSUMED_WGS84']);
-caso('continent que GBIF no reconoce: lo deduce de la coordenada',{continent:'Suramérica',geodeticDatum:'WGS84'},['CONTINENT_DERIVED_FROM_COORDINATES']);
+caso('continent que GBIF no reconoce: lo deduce de la coordenada',{continent:'not_in_Specify_tree',geodeticDatum:'WGS84'},['CONTINENT_DERIVED_FROM_COORDINATES']);
+caso('continent «América del Sur»: GBIF lo entiende',{continent:'América del Sur'},[],['CONTINENT_DERIVED_FROM_COORDINATES']);
+caso('continent «Sur América»: GBIF lo entiende',{continent:'Sur América'},[],['CONTINENT_DERIVED_FROM_COORDINATES']);
 caso('continent «South America»: no se deduce',{continent:'South America'},[],['CONTINENT_DERIVED_FROM_COORDINATES']);
 caso('individualCount no entero',{individualCount:'varios'},['INDIVIDUAL_COUNT_INVALID']);
 // resumen: una descarga de GBIF no entra en la vista; un archivo propio sí
