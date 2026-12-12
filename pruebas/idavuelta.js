@@ -14,6 +14,11 @@ if(!ev('typeof leerPorDecidir==="function"&&typeof libroDwC==="function"&&typeof
   console.log(`Visor: ${path.relative(process.cwd(),html)}\nOmitida: este visor no tiene la hoja «Por decidir» ni la recarga de decisiones (llegan con la 0.37).`);
   process.exit(0);
 }
+// historial de cambios (trazabilidad, desde la 0.37): si el visor no lo trae, sus comprobaciones se omiten y las hojas esperadas no lo incluyen
+const HAY_HIST=ev('typeof leerHistorial==="function"&&typeof historialLibro==="function"');
+const HOJAS=HAY_HIST?['LÉAME','Plantilla','Por decidir','Cambios','Historial','VisionCore']:['LÉAME','Plantilla','Por decidir','Cambios','VisionCore'];
+// «Revisado por» del panel de exportar (aquí no hay página): quien descarga en estas pruebas
+if(HAY_HIST)ev('quienRevisa=()=>"Persona B"');
 const X=ev('({parseWorkbook,unirFuentes,setSources(v){sources=v},get sources(){return sources},get DATA(){return DATA}})');
 const ETQ=S.etiquetasDe(ctx);
 
@@ -39,7 +44,7 @@ function descargar(){
 // carga un libro como cargarLote: parseWorkbook + leerPorDecidir, y una sola fuente con el nombre del archivo
 function cargar(wb,archivo){
   const r=X.parseWorkbook(wb);
-  X.setSources([{name:archivo.replace(/\.xlsx$/i,''),archivo,decisiones:ev('leerPorDecidir')(wb),count:r.recs.length,recs:r.recs,terminos:r.terminos,etiquetas:r.etiquetas,hoja:r.hoja}]);
+  X.setSources([{name:archivo.replace(/\.xlsx$/i,''),archivo,decisiones:ev('leerPorDecidir')(wb),historial:HAY_HIST?ev('leerHistorial')(wb):null,count:r.recs.length,recs:r.recs,terminos:r.terminos,etiquetas:r.etiquetas,hoja:r.hoja}]);
   X.unirFuentes();
   return r;
 }
@@ -63,7 +68,7 @@ const origA=aoa(orig,orig.SheetNames[0]);
 cargar(orig,archEj);
 const v1=descargar();
 ok(/^ejemplo_visioncore_corregido\.xlsx$/.test(v1.nombre),`nombre de la primera descarga: ${v1.nombre}`);
-igual(v1.wb.SheetNames,['LÉAME','Plantilla','Por decidir','Cambios','VisionCore'],'hojas y su orden');
+igual(v1.wb.SheetNames,HOJAS,'hojas y su orden');
 const L1=leame(v1.wb);
 ok(/Excel corregido \(propuesta\)/.test(L1[0]),'el LÉAME dice que es una propuesta');
 ok(L1.some(l=>/Es una propuesta.*puede equivocarse/.test(l)),'el LÉAME avisa que VisionCore puede equivocarse');
@@ -136,6 +141,9 @@ const deGenero=pdw.find(p=>p.codigo_regla==='genero_no_concuerda');
 const primeraSuelta=pdw.find(p=>p.fila_plantilla!=='todas'&&p!==deGenero);
 ok(!!primeraSuelta,'el ejemplo trae otra propuesta suelta para marcarla «no»');
 pdw.forEach(p=>poner(w1,'Por decidir',p._fila-1,iA,p===primeraSuelta?'no':'sí'));
+// quien decidió: «Revisora A» en todas las filas con «sí»; las que no lo traigan usarían a quien descarga («Persona B»)
+const iQ=hP.indexOf('decidido_por');
+if(HAY_HIST){ok(iQ>=0,'«Por decidir» debía traer la columna decidido_por');if(iQ>=0)pdw.forEach(p=>{if(p!==primeraSuelta)poner(w1,'Por decidir',p._fila-1,iQ,'Revisora A');});}
 const jg=aoa(w1,'Plantilla')[0].indexOf('genus');
 ok(!!deGenero,'el ejemplo trae una propuesta de género que no concuerda (para el caso de la celda cambiada a mano)');
 if(deGenero)poner(w1,'Plantilla',+deGenero.fila_plantilla-1,jg,'Boana');
@@ -145,7 +153,7 @@ const dec=ev('cifrasDecisiones()');
 igual([dec.si,dec.no,dec.vacias],[pdw.length-1,1,0],'decisiones leídas (sí / no / sin decidir)');
 const v2=descargar();
 ok(v2.nombre==='ejemplo_visioncore_corregido_v2.xlsx',`la segunda descarga se llama ${v2.nombre} y debía ser ejemplo_visioncore_corregido_v2.xlsx`);
-igual(v2.wb.SheetNames,['LÉAME','Plantilla','Por decidir','Cambios','VisionCore'],'hojas de la v2');
+igual(v2.wb.SheetNames,HOJAS,'hojas de la v2');
 const L2=leame(v2.wb);
 ok(L2.some(l=>l.indexOf('Versión anterior: '+v1.nombre)>=0),'el LÉAME de la v2 nombra la versión anterior');
 ok(L2.some(l=>new RegExp('^Decisiones «sí» de la versión anterior: '+(pdw.length-1)+'\\.').test(l)),`el LÉAME de la v2 cuenta las ${pdw.length-1} decisiones «sí»: ${L2.find(l=>/Decisiones «sí»/.test(l))}`);
@@ -210,6 +218,46 @@ const apr3=cambios(v3.wb).filter(c=>/^Aprobada en/.test(c.regla));
 igual(apr3.length,0,'celdas «Aprobada en Por decidir» en la v3');
 ok(!apr3.some(c=>apr.some(a=>a.fila===c.fila&&a.columna===c.columna&&a.despues===c.despues&&a.antes===c.antes)),'la v3 volvió a aplicar una celda que la v2 ya había aplicado');
 ok(cambios(v3.wb).filter(c=>!/^Aprobada/.test(c.regla)).length<=camb1.length,'la v3 tiene más correcciones seguras que la v1');
+
+// ================= 3b. historial: qué, quién, cuándo y por qué, a lo largo de v1, v2 y v3 =================
+if(HAY_HIST){
+  seccion='historial';
+  const COLS=ev('COLS_HISTORIAL'),hist=wb=>{const a=aoa(wb,'Historial');return a?{enc:a[0],filas:a.slice(1)}:null;};
+  const H1=hist(v1.wb),H2=hist(v2.wb),H3=hist(v3.wb);
+  igual(H1&&H1.enc,COLS,'encabezado de «Historial»');
+  const col=n=>COLS.indexOf(n),ISO=/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}$/;
+  const camb2b=cambios(v2.wb),camb3=cambios(v3.wb);
+  igual(H1.filas.length,camb1.length,'v1: filas del historial = filas de «Cambios»');
+  igual(H2.filas.length,camb1.length+camb2b.length,'v2: historial = el de la v1 + «Cambios» de la v2');
+  igual(H3.filas.length,camb1.length+camb2b.length+camb3.length,'v3: historial = el de la v2 + «Cambios» de la v3');
+  igual(H2.filas.slice(0,H1.filas.length),H1.filas,'la v2 conserva tal cual el historial de la v1');
+  igual(H3.filas.slice(0,H2.filas.length),H2.filas,'la v3 conserva tal cual el historial de la v2');
+  igual([...new Set(H3.filas.map(f=>f[col('version')]))],['v1','v2','v3'].filter(v=>H3.filas.some(f=>f[col('version')]===v)),'versiones en orden');
+  ok(H1.filas.every(f=>f[col('version')]==='v1')&&H2.filas.slice(H1.filas.length).every(f=>f[col('version')]==='v2'),'cada versión marca sus filas');
+  ok(H3.filas.every(f=>ISO.test(f[col('fecha_hora')])),'fecha_hora en ISO 8601 con zona en todas las filas');
+  ok(H3.filas.every(f=>txt(f[col('codigo_regla')])!==''&&txt(f[col('por_que')])!==''&&txt(f[col('tipo')])!==''),'cada fila dice tipo, por qué y código de regla');
+  ok(H3.filas.every(f=>txt(f[col('visioncore')])===ev('VERSION_VISOR')),'cada fila dice la versión de VisionCore');
+  // qué: el historial de cada versión dice lo mismo que su «Cambios», celda por celda
+  const clave=f=>[f[col('fila_excel')],f[col('columna')],txt(f[col('antes')]),txt(f[col('despues')])].join('|');
+  igual(H2.filas.slice(H1.filas.length).map(clave),camb2b.map(c=>[c.fila,c.columna+(c.agregada?' (columna agregada)':''),c.antes,c.despues].join('|')),'v2: historial y «Cambios» dicen lo mismo');
+  // quién
+  const seg=H1.filas.filter(f=>/^corrección segura/.test(f[col('tipo')]));
+  ok(seg.length>0&&seg.every(f=>f[col('quien')]==='VisionCore (regla automática); descargó: Persona B'),'corrección segura: quien = VisionCore y quien descargó');
+  const dec=H2.filas.slice(H1.filas.length).filter(f=>/aprobada/.test(f[col('tipo')]));
+  igual(dec.length,apr.length,'v2: filas de propuestas aprobadas en el historial');
+  ok(dec.length>0&&dec.every(f=>f[col('quien')]==='Revisora A'),'propuesta aprobada: quien = decidido_por de «Por decidir»');
+  // sin «decidido_por», queda quien descarga
+  const wq=guardarYAbrir(v1.wb),hq=aoa(wq,'Por decidir')[0],pq=decidir(wq).find(p=>p.codigo_regla===dec[0][col('codigo_regla')]);
+  if(pq){poner(wq,'Por decidir',pq._fila-1,hq.indexOf(COLAPL),'sí');cargar(guardarYAbrir(wq),v1.nombre);
+    const Hq=hist(descargar().wb),dq=Hq.filas.filter(f=>/aprobada/.test(f[col('tipo')]));
+    ok(dq.length>0&&dq.every(f=>f[col('quien')]==='Persona B'),'propuesta aprobada sin decidido_por: quien = quien descargó');}
+  // el LÉAME lo cuenta
+  ok(leame(v2.wb).some(l=>/^Historial: .*de la v2/.test(l)),'el LÉAME de la v2 explica el historial');
+  ok(leame(v2.wb).some(l=>/versión v2 del historial · revisado por Persona B/.test(l)),'el LÉAME de la v2 dice versión y quién revisó');
+  // el «Revisado por» se limpia (sin saltos de línea ni más de 120 caracteres)
+  igual(ev('limpiaNombre("  Ana\\n  María\\t ")'),'Ana María','limpiaNombre');
+  ok(ev('limpiaNombre("x".repeat(500)).length')===120,'limpiaNombre corta a 120');
+}
 
 // ================= 4. columnas verbatim con un libro sintético =================
 seccion='verbatim';
