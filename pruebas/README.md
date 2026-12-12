@@ -3,13 +3,14 @@
 Sin dependencias (Node 22 o superior). Las seis primeras cargan el `<script>` del visor en un `vm` con un DOM falso y usan el SheetJS de `vendor/`; la de navegador usa el Chrome, Chromium o Edge que haya en el equipo. Solo usan datos sintéticos de `ejemplo/`.
 
 ```
-node pruebas/todo.js          # todo de una vez: sintaxis de cada <script> y las siete de abajo
+node pruebas/todo.js          # todo de una vez: sintaxis de cada <script> y las ocho de abajo
 node pruebas/correr.js        # cifras del ejemplo contra pruebas/esperado.json
 node pruebas/unidad.js        # funciones puras: fechas, coordenadas, horas, catClave
 node pruebas/casos.js         # una fila (o un pequeño libro) por regla: qué debe salir y qué no (falsos positivos)
 node pruebas/presentacion.js  # hechos de columna de la pestaña del SiB (sibColumnas): la lógica, no el HTML
 node pruebas/idavuelta.js     # Excel corregido -> «sí» en «Por decidir» -> recarga -> versión _v2, _v3
 node pruebas/gbif.js          # importación de una descarga de GBIF: occurrence.txt y .zip DwC-A, campos mapeados y errores por fila
+node pruebas/banderas.js      # «Así lo verá GBIF»: las banderas que el visor prevé para un archivo propio, una fila por caso
 node pruebas/navegador.js     # en un navegador real y SIN RED: carga el ejemplo y recorre temas, revisión, ficha, celular e informe
 ```
 
@@ -77,3 +78,15 @@ Prueba la importación de una descarga de GBIF por el mismo camino que el botón
 - **DwC-A (`.zip`)**: la prueba arma en memoria un zip sin compresión con `meta.xml`, `occurrence.txt`, `verbatim.txt` y el EML de un conjunto (`dataset/<datasetKey>.xml`). Comprueba que lee `occurrence.txt` y no `verbatim.txt`, que da los mismos registros y hallazgos que el TSV, que el título del conjunto sale del EML y que un zip sin `occurrence.txt` se rechaza con un mensaje claro.
 - No cubre la verificación de nombres contra GBIF (red) ni zips comprimidos con deflate (el navegador los abre con `DecompressionStream`, que el DOM falso no tiene). Se omite sola contra un visor sin `abrirLibro`.
 - Para cambiar el ejemplo hay que ajustar a la vez los números de fila de `gbif.js`.
+
+## Medir «Así lo verá GBIF» contra una descarga real (`medir_banderas.js`)
+
+No va en `todo.js` porque necesita una descarga de GBIF, que no está en el repositorio. Con el Darwin Core Archive descomprimido:
+
+```
+node pruebas/medir_banderas.js <carpeta_de_la_descarga> [visor.html] [--csv desacuerdos.csv]
+```
+
+Pasa `verbatim.txt` (lo que publicó cada institución) por el visor como si fuera un archivo propio y compara, registro por registro,
+las banderas previstas con las que GBIF puso en la columna `issue` de `occurrence.txt`. Da, por código, la precisión y la
+exhaustividad. Solo compara los códigos que el visor sabe prever sin red.

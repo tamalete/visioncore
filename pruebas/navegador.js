@@ -121,6 +121,8 @@ const PASOS=[
      if(!document.getElementById('revision').classList.contains('show'))throw new Error('no se abrió la revisión');})()`,estilos:true},
   {nombre:'revisión',hacer:`(async()=>{for(const t of ['falta','sib','err']){abrirRevision(t);await __vc.cuadros();
      if(document.getElementById('revision').textContent.trim().length<50)throw new Error('pestaña '+t+' vacía');}})()`,estilos:true},
+  {nombre:'así lo verá GBIF',hacer:`(async()=>{if(typeof bloqueVistaGbif!=='function')return;abrirRevision('gbif');await __vc.cuadros();
+     if(!/Así lo verá GBIF/.test(document.getElementById('revision').textContent))throw new Error('la pestaña de alertas no muestra «Así lo verá GBIF»');})()`},
   {nombre:'ficha',hacer:`(async()=>{cerrarRevision();await __vc.cuadros();openV(0,false);await __vc.cuadros();})()`,estilos:true},
   {nombre:'panel del celular',hacer:`(async()=>{closeV();toggleHoja();await __vc.cuadros();toggleHoja();await __vc.cuadros();})()`},
   {nombre:'informe',hacer:`(async()=>{window.print=()=>{};imprimirInforme();await __vc.esperar(150);
