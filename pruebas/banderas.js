@@ -37,8 +37,14 @@ caso('eventDate contra year/month/day',{eventDate:'2025-03-14',year:2024,month:3
 caso('fecha de identificación ilegible',{dateIdentified:'31/06/2024'},['IDENTIFIED_DATE_INVALID']);
 caso('fecha de identificación futura',{dateIdentified:AN+'-02-01'},['IDENTIFIED_DATE_UNLIKELY']);
 caso('elevación mínima mayor que la máxima',{minimumElevationInMeters:3000,maximumElevationInMeters:2800},['ELEVATION_MIN_MAX_SWAPPED']);
-caso('basisOfRecord fuera del vocabulario',{basisOfRecord:'Ejemplar'},['BASIS_OF_RECORD_INVALID']);
+caso('basisOfRecord fuera del vocabulario',{basisOfRecord:'Tarjeta 7'},['BASIS_OF_RECORD_INVALID']);
 caso('basisOfRecord válido no se marca',{basisOfRecord:'HumanObservation'},[],['BASIS_OF_RECORD_INVALID']);
+caso('basisOfRecord en español o con espacios no se marca (GBIF lo entiende)',{basisOfRecord:'Espécimen preservado'},[],['BASIS_OF_RECORD_INVALID']);
+caso('6 decimales o ceros de relleno: GBIF no redondea nada',{decimalLatitude:'5.540000000',decimalLongitude:'-73.123456'},[],['COORDINATE_ROUNDED']);
+caso('fecha ambigua (03/04/2024): GBIF no la lee',{eventDate:'03/04/2024'},['RECORDED_DATE_INVALID']);
+caso('eventDate de un mes contra year de otro año',{eventDate:'2025-03',year:2024},['RECORDED_DATE_MISMATCH']);
+caso('eventDate de un mes con year y month iguales no se marca',{eventDate:'2025-03',year:2025,month:3},[],['RECORDED_DATE_MISMATCH']);
+caso('el punto del visor sale de verbatimCoordinates y no de las decimales: no se prevé bandera de país',{decimalLatitude:5.54,decimalLongitude:-73.36,verbatimCoordinates:'-5.54, -73.36'},[],['PRESUMED_NEGATED_LATITUDE','COUNTRY_COORDINATE_MISMATCH']);
 caso('individualCount no entero',{individualCount:'varios'},['INDIVIDUAL_COUNT_INVALID']);
 // resumen: una descarga de GBIF no entra en la vista; un archivo propio sí
 {const recs=S.cargarLibro(ctx,X,S.libro(ctx.XLSX,[S.fila(0,{decimalLatitude:0,decimalLongitude:0}),S.fila(1)],ETQ),'resumen.xlsx');

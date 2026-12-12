@@ -21,7 +21,7 @@ const Q=Object.keys(X.QC_TYPES);
 // ---- tipos que esta prueba no puede ejercitar y por qué ----
 // ag_*: banderas que pone GBIF en la columna issue; no son reglas del visor (se leen de una descarga de GBIF).
 // nom_*: salen de la verificación de nombres contra GBIF / Catalogue of Life (red).
-const RED=['nom_mal_escrito','nom_sinonimo','nom_no_encontrado','nom_solo_genero','nom_familia_distinta','nom_otro_grupo','nom_amenazada'];
+const RED=['nom_mal_escrito','nom_sinonimo','nom_no_encontrado','nom_solo_genero','nom_familia_distinta','nom_otro_grupo','nom_amenazada','al_gbif_depto','al_gbif_altitud'];
 const propios=Q.filter(t=>!/^ag_/.test(t));
 
 const casos=[];
