@@ -53,6 +53,14 @@ caso('rango de un año con month (1923-01-01/1923-12-31, 1923, 1): contradictori
 caso('rango dentro del año, solo con year: no se marca',{eventDate:'1923-01-01/1923-12-31',year:1923},[],['RECORDED_DATE_MISMATCH']);
 caso('basisOfRecord «voucher»: GBIF lo entiende',{basisOfRecord:'voucher'},[],['BASIS_OF_RECORD_INVALID']);
 caso('coordenada que el visor deja sin valor pero GBIF lee de las decimales: datum y continente igual',{decimalLatitude:5.54,decimalLongitude:-73.36,verbatimLatitude:'5°75\'00" N',verbatimLongitude:'73°21\'36" W'},['GEODETIC_DATUM_ASSUMED_WGS84','CONTINENT_DERIVED_FROM_COORDINATES']);
+caso('rango de días que empieza en year/month/day (2018-04-11/2018-04-23; 2018, «04», 11): no se marca',{eventDate:'2018-04-11/2018-04-23',year:2018,month:'04',day:11},[],['RECORDED_DATE_MISMATCH']);
+caso('day fuera del rango: se marca',{eventDate:'2018-04-11/2018-04-23',year:2018,month:4,day:25},['RECORDED_DATE_MISMATCH']);
+caso('elevación «2000 M»: GBIF no la lee',{minimumElevationInMeters:'2000 M'},['ELEVATION_NON_NUMERIC']);
+caso('elevación «2000» o «2000 m»: se lee',{minimumElevationInMeters:'2000 m',maximumElevationInMeters:'2100'},[],['ELEVATION_NON_NUMERIC']);
+caso('longitud -7278851 en las decimales: fuera de rango e inválida',{decimalLatitude:5.71515,decimalLongitude:-7278851},['COORDINATE_OUT_OF_RANGE','COORDINATE_INVALID']);
+caso('geodeticDatum «not recorded»: GBIF supone WGS84',{geodeticDatum:'not recorded'},['GEODETIC_DATUM_ASSUMED_WGS84']);
+caso('continent que GBIF no reconoce: lo deduce de la coordenada',{continent:'Suramérica',geodeticDatum:'WGS84'},['CONTINENT_DERIVED_FROM_COORDINATES']);
+caso('continent «South America»: no se deduce',{continent:'South America'},[],['CONTINENT_DERIVED_FROM_COORDINATES']);
 caso('individualCount no entero',{individualCount:'varios'},['INDIVIDUAL_COUNT_INVALID']);
 // resumen: una descarga de GBIF no entra en la vista; un archivo propio sí
 {const recs=S.cargarLibro(ctx,X,S.libro(ctx.XLSX,[S.fila(0,{decimalLatitude:0,decimalLongitude:0}),S.fila(1)],ETQ),'resumen.xlsx');
