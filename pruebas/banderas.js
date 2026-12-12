@@ -48,6 +48,11 @@ caso('el punto del visor sale de verbatimCoordinates y no de las decimales: no s
 caso('dice Colombia y cae en Kazajistán (50.54, 72.88): COUNTRY_COORDINATE_MISMATCH, no longitud sin signo',{decimalLatitude:50.54,decimalLongitude:72.88},['COUNTRY_COORDINATE_MISMATCH'],['PRESUMED_NEGATED_LONGITUDE','PRESUMED_NEGATED_LATITUDE']);
 caso('dice Colombia con los dos signos cambiados: las dos banderas de signo',{decimalLatitude:-5.54,decimalLongitude:73.36},['PRESUMED_NEGATED_LATITUDE','PRESUMED_NEGATED_LONGITUDE'],['COUNTRY_COORDINATE_MISMATCH']);
 caso('dice Colombia con los ejes cruzados',{decimalLatitude:-73.36,decimalLongitude:5.54},['PRESUMED_SWAPPED_COORDINATE'],['COUNTRY_COORDINATE_MISMATCH']);
+caso('rango de meses con year y month del inicio (1943-06/1944-07, 1943, 6): GBIF lo ve contradictorio',{eventDate:'1943-06/1944-07',year:1943,month:6},['RECORDED_DATE_MISMATCH']);
+caso('rango de un año con month (1923-01-01/1923-12-31, 1923, 1): contradictorio',{eventDate:'1923-01-01/1923-12-31',year:1923,month:1},['RECORDED_DATE_MISMATCH']);
+caso('rango dentro del año, solo con year: no se marca',{eventDate:'1923-01-01/1923-12-31',year:1923},[],['RECORDED_DATE_MISMATCH']);
+caso('basisOfRecord «voucher»: GBIF lo entiende',{basisOfRecord:'voucher'},[],['BASIS_OF_RECORD_INVALID']);
+caso('coordenada que el visor deja sin valor pero GBIF lee de las decimales: datum y continente igual',{decimalLatitude:5.54,decimalLongitude:-73.36,verbatimLatitude:'5°75\'00" N',verbatimLongitude:'73°21\'36" W'},['GEODETIC_DATUM_ASSUMED_WGS84','CONTINENT_DERIVED_FROM_COORDINATES']);
 caso('individualCount no entero',{individualCount:'varios'},['INDIVIDUAL_COUNT_INVALID']);
 // resumen: una descarga de GBIF no entra en la vista; un archivo propio sí
 {const recs=S.cargarLibro(ctx,X,S.libro(ctx.XLSX,[S.fila(0,{decimalLatitude:0,decimalLongitude:0}),S.fila(1)],ETQ),'resumen.xlsx');
