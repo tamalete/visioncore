@@ -123,6 +123,20 @@ const PASOS=[
      if(document.getElementById('revision').textContent.trim().length<50)throw new Error('pestaña '+t+' vacía');}})()`,estilos:true},
   {nombre:'así lo verá GBIF',hacer:`(async()=>{if(typeof bloqueVistaGbif!=='function')return;abrirRevision('gbif');await __vc.cuadros();
      if(!/Así lo verá GBIF/.test(document.getElementById('revision').textContent))throw new Error('la pestaña de alertas no muestra «Así lo verá GBIF»');})()`},
+  // interfaz en inglés (desde la 0.37): cambia en vivo sin perder los datos, y al volver al español la página queda como estaba
+  {nombre:'inglés',hacer:`(async()=>{if(typeof elegirIdioma!=='function')return;
+     const texto=()=>{let o='';const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode()))if(!n.parentElement.closest('script,style'))o+=n.nodeValue+' ';return o;};
+     const rv=document.getElementById('revision');abrirRevision('err');await __vc.cuadros();const es=rv.textContent,n=DATA.length;
+     elegirIdioma('en');await __vc.esperar(100);await __vc.cuadros();
+     if(document.documentElement.lang!=='en'||!/idioma=en/.test(location.hash))throw new Error('el idioma no quedó en lang ni en el hash');
+     const t=texto();
+     if(!/Data quality/.test(t)||!/Errors and contradictions/.test(t))throw new Error('no se tradujo el panel');
+     if(!/What happened:/.test(rv.textContent)||!/Misspelled family|Genus does not match/.test(rv.textContent))throw new Error('no se tradujo la revisión');
+     if(DATA.length!==n)throw new Error('cambiar de idioma perdió registros');
+     elegirIdioma('es');await __vc.esperar(100);await __vc.cuadros();
+     if(document.documentElement.lang!=='es'||/idioma=/.test(location.hash))throw new Error('el español no volvió a lang o al hash');
+     if(rv.textContent!==es)throw new Error('al volver al español la revisión no quedó igual');
+     if(/Data quality|What happened:|Errors and contradictions/.test(texto()))throw new Error('quedó texto en inglés al volver al español');})()`},
   {nombre:'ficha',hacer:`(async()=>{cerrarRevision();await __vc.cuadros();openV(0,false);await __vc.cuadros();})()`,estilos:true},
   {nombre:'panel del celular',hacer:`(async()=>{closeV();toggleHoja();await __vc.cuadros();toggleHoja();await __vc.cuadros();})()`},
   {nombre:'informe',hacer:`(async()=>{window.print=()=>{};imprimirInforme();await __vc.esperar(150);
