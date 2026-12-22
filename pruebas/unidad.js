@@ -147,6 +147,27 @@ const casos=[
    ['0.35: Dermophiidae es una familia de anfibios','FAM2CLS[norm("Dermophiidae")]','Amphibia',SI('numCampo')],
   ];
  })(),
+ // --- v37, revisión del código: signos, fechas con hora, pies ---
+ ...[
+  ['par con letras al revés, latitud sur (Leticia)',`(()=>{const r=armarPar("69°56'0\\" W","4°12'0\\" S");return [r.lat,r.lon,r.iss.map(x=>x.t+': '+x.sug)]})()`,[-4.2,-69.933333,['coord_intercambiadas: lat -4.20000 / lon -69.93333']]],
+  ['par al revés sin letras, las dos con menos (Leticia)',`(()=>{const r=armarPar(-69.93,-4.2);return [r.lat,r.lon]})()`,[-4.2,-69.93]],
+  ['par al revés con el menos en la columna equivocada',`(()=>{const r=armarPar(73.36,-5.5);return [r.lat,r.lon]})()`,[5.5,-73.36]],
+  ['par al revés de otro país conserva el este',`(()=>{const r=armarPar('77.5 E','12.9 N',true);return [r.lat,r.lon]})()`,[12.9,77.5]],
+  ['signo menos tipográfico (−) y raya corta (–)',`(()=>{const r=armarPar('−4.2','–69.93');return [r.lat,r.lon,r.iss.length]})()`,[-4.2,-69.93,0]],
+  ['fecha con hora tras un espacio',fecha(J('2019-05-12 10:30:00')),{d:'2019-05-12',iss:[],sib:['fecha_no_iso']}],
+  ['la propuesta conserva la hora',`parseFecha('25/05/2019 3:15 pm').sib[0].sug`,'2019-05-25T15:15:00'],
+  ['00:00:00 no es una hora de verdad',`parseFecha('2019-05-12 00:00:00').sib[0].sug`,'2019-05-12'],
+  ['día y mes ambiguos siguen marcados con hora',`parseFecha('03/04/2010 10:30').sib[0].dudosa`,true],
+  ['fecha imposible con hora',fecha(J('31/02/2019 10:30')),{d:'31/02/2019 1',iss:['fecha_improbable'],sib:[]}],
+  ['hora imposible',fecha(J('2019-05-12 25:30')),{d:'2019-05-12 2',iss:['fecha_ilegible'],sib:[]}],
+  ['mes en romanos "12-V-1998"',fecha(J('12-V-1998')),{d:'1998-05-12',iss:[],sib:['fecha_no_iso']}],
+  ['mes en romanos que no existe "12-IIII-1998"',fecha(J('12-IIII-1998')),{d:'12-IIII-1998',iss:['fecha_ilegible'],sib:[]}],
+  ['"enero 5 de 2019"',fecha(J('enero 5 de 2019')),{d:'2019-01-05',iss:[],sib:['fecha_no_iso']}],
+  ['"Jan 5, 2019"',fecha(J('Jan 5, 2019')),{d:'2019-01-05',iss:[],sib:['fecha_no_iso']}],
+  ['"20190512"',fecha(J('20190512')),{d:'2019-05-12',iss:[],sib:['fecha_no_iso']}],
+  ['"20191512" no es fecha',fecha(J('20191512')),{d:'20191512',iss:['fecha_ilegible'],sib:[]}],
+  ['altitud "1,200 m", "2 600 m", "2.820 msnm", "2.5"',`['1,200 m','2 600 m','2.820 msnm','2.5'].map(e=>elevOf({elev:e}))`,[1200,2600,2820,2]]
+ ].map(x=>x.concat({si:'typeof conMenos==="function"'}))
 ];
 
 let ok=0,mal=0,pend=0,omit=0;
