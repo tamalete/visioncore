@@ -88,7 +88,7 @@ async function abrirPagina(puerto,url,tam){
   c.oir(m=>{
     if(m.method==='Runtime.exceptionThrown'){const d=m.params.exceptionDetails;c.errores.push((d.exception&&d.exception.description||d.text).split('\n')[0]+' (línea '+(d.lineNumber+1)+')');}
     else if(m.method==='Runtime.consoleAPICalled'&&(m.params.type==='error'||m.params.type==='assert'))c.errores.push('console.'+m.params.type+': '+m.params.args.map(a=>a.value!==undefined?a.value:a.description).join(' '));
-    else if(m.method==='Log.entryAdded'&&m.params.entry.level==='error'&&m.params.entry.source!=='network')c.errores.push(m.params.entry.text);
+    else if(m.method==='Log.entryAdded'&&m.params.entry.level==='error'&&m.params.entry.source!=='network'&&!/prueba-csp\.invalid/.test(m.params.entry.text))c.errores.push(m.params.entry.text);
   });
   await c.enviar('Runtime.enable');await c.enviar('Log.enable');await c.enviar('Page.enable');await c.enviar('Network.enable');
   await c.enviar('Network.setBlockedURLs',{urls:['http://*','https://*']}); // sin red: el visor tiene que funcionar sin conexión
@@ -139,6 +139,28 @@ const PASOS=[
      if(/Data quality|What happened:|Errors and contradictions/.test(texto()))throw new Error('quedó texto en inglés al volver al español');})()`},
   {nombre:'ficha',hacer:`(async()=>{cerrarRevision();await __vc.cuadros();openV(0,false);await __vc.cuadros();})()`,estilos:true},
   {nombre:'panel del celular',hacer:`(async()=>{closeV();toggleHoja();await __vc.cuadros();toggleHoja();await __vc.cuadros();})()`},
+  // sola: cambia los datos cargados, así que al comparar dos visores no se hace
+  // el Excel corregido con «sí» se carga con el original todavía abierto (desde la 0.37): entra en su lugar, no se rechaza como repetido
+  {nombre:'recargar el corregido',sola:true,hacer:`(async()=>{if(typeof conMenos!=='function')return;
+     const archivo=(wb,n)=>new File([XLSX.write(wb,{type:'array',bookType:'xlsx'})],n),n=DATA.length,k=sources.length;
+     const wb=libroDwC(sources[0].recs,'_corregido',{corregir:true}).wb,sh=wb.Sheets['Por decidir'];
+     const enc=XLSX.utils.sheet_to_json(sh,{header:1})[0],col=enc.findIndex(x=>/^¿Aplicar/.test(x));
+     await cargarLote([archivo(wb,'x_corregido.xlsx')]);
+     if(sources.length!==k||DATA.length!==n)throw new Error('el corregido se sumó en vez de reemplazar al original');
+     if(!sources[0].decisiones)throw new Error('se perdió la hoja «Por decidir»');
+     XLSX.utils.sheet_add_aoa(sh,[['sí']],{origin:{r:1,c:col}});
+     await cargarLote([archivo(wb,'x_corregido.xlsx')]);
+     if(sources[0].decisiones[0].aplicar!=='sí')throw new Error('se perdió el «sí» al volver a cargar el mismo archivo');
+     await cargarLote([archivo(wb,'x_corregido.xlsx')]);
+     if(sources.length!==k||!/ya estaba cargado/.test(document.getElementById('loadStatus').textContent))throw new Error('el mismo archivo sin cambios debía salir como ya cargado');
+     cerrarRevision();await __vc.cuadros();})()`},
+  // la política de seguridad de la página (desde la 0.37): el navegador corta cualquier conexión que no sea con GBIF
+  {nombre:'conexiones bloqueadas',hacer:`(async()=>{if(!document.querySelector('meta[http-equiv="Content-Security-Policy"]'))return;
+     const vistos=[];const oye=e=>vistos.push(e.blockedURI);document.addEventListener('securitypolicyviolation',oye);
+     for(const u of ['https://prueba-csp.invalid/x','https://api.gbif.org/v1/species/1'])try{await fetch(u);}catch(e){}
+     await __vc.esperar(50);document.removeEventListener('securitypolicyviolation',oye);
+     if(!vistos.some(u=>/prueba-csp/.test(u)))throw new Error('una conexión a un sitio cualquiera no se bloqueó');
+     if(vistos.some(u=>/gbif/.test(u)))throw new Error('la política bloquea a GBIF');})()`},
   {nombre:'informe',hacer:`(async()=>{window.print=()=>{};imprimirInforme();await __vc.esperar(150);
      if(document.getElementById('informeImp').textContent.trim().length<50)throw new Error('el informe salió vacío');})()`,estilos:true,impresion:true},
 ];
@@ -164,6 +186,7 @@ async function principal(){
       const pags=[];for(const u of urls)pags.push(await abrirPagina(puerto,u,tam));
       let difs=0,miradas=0;
       for(const paso of PASOS){
+        if(comparar&&paso.sola)continue;
         let error=null;
         for(const p of pags){try{if(paso.hacer)await p.eval(paso.hacer);}catch(e){error=e.message;}}
         if(paso.impresion)for(const p of pags)await p.enviar('Emulation.setEmulatedMedia',{media:'print'});

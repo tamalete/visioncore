@@ -161,6 +161,11 @@ c('sib_nombre_con_autoria: «Pristimantis bogotensis (Lynch, 1980)»','sib_nombr
 c('sib_nombre_mayusculas: «pristimantis bogotensis» en minúscula','sib_nombre_mayusculas',[{scientificName:'pristimantis bogotensis'}]);
 c('sib_nombre_*: un nombre limpio no dispara ninguno (falso positivo)',null,[{}],{no:['sib_nombre_con_calificador','sib_nombre_con_morfotipo','sib_nombre_con_autoria','sib_nombre_mayusculas']});
 c('sib_elevacion_con_unidad: minimumElevationInMeters «2820 m»','sib_elevacion_con_unidad',[{minimumElevationInMeters:'2820 m'}]);
+c('sib_signo_menos: decimalLongitude «−73.36» con el menos de un texto','sib_signo_menos',[{decimalLongitude:'−73.36'}],{no:['lon_sin_hemisferio','coord_ilegible','coord_fuera_colombia'],ver:sugDe('sib_signo_menos','-73.36')});
+c('sib_signo_menos: el guion del teclado está bien (falso positivo)',null,[{decimalLongitude:'-73.36'},{decimalLongitude:-73.36}],{no:['sib_signo_menos']});
+const pies=(e,m)=>rs=>rs[0].elev===m+' m ('+e+')'?'':'la altitud «'+e+'» quedó como «'+rs[0].elev+'»';
+[['3,500 ft','1067'],['10.000 pies','3048'],['1,250.5 ft','381'],['3500 ft','1067'],['1200-1300 ft','366-396']].forEach(([e,m])=>
+  c('altitud en pies «'+e+'»',null,[{verbatimElevation:e,minimumElevationInMeters:undefined}],{no:['altitud_improbable','sin_altitud'],ver:pies(e,m),si:'typeof conMenos==="function"'}));
 c('sib_elevacion_con_unidad: un número solo está bien (falso positivo)',null,[{minimumElevationInMeters:'2820'},{minimumElevationInMeters:2820}],{no:['sib_elevacion_con_unidad']});
 c('sib_separador_lista: dos personas separadas con «;»','sib_separador_lista',[{recordedBy:'Equipo A; Equipo B'}]);
 c('sib_separador_lista: «|» está bien (falso positivo)',null,[{recordedBy:'Equipo A | Equipo B'}],{no:['sib_separador_lista']});

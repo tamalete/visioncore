@@ -19,7 +19,8 @@ node pruebas/navegador.js     # en un navegador real y SIN RED: carga el ejemplo
 Abre el visor en Chrome, Chromium o Edge sin ventana (por el protocolo de DevTools, con el `WebSocket` de Node) y **sin red**:
 el visor tiene que funcionar sin conexión. Las librerías salen de `vendor/` aunque el HTML apunte a un CDN. En escritorio
 (1400×900) y en celular (390×844) carga el ejemplo y abre la revisión (sus tres pestañas), la ficha, el panel del celular,
-los cuatro temas y el informe para imprimir. Falla si salta cualquier error de JavaScript. Si no hay navegador, se omite
+los cuatro temas y el informe para imprimir. Vuelve a cargar el Excel corregido con el original abierto (tiene que entrar en su
+lugar) y comprueba que el navegador corte cualquier conexión que no sea con GBIF. Falla si salta cualquier error de JavaScript. Si no hay navegador, se omite
 (`CHROME=/ruta` para indicar uno).
 
 Con dos archivos compara además **el estilo calculado de cada elemento** (unos 40.000: cada estado, cada tema, los dos
